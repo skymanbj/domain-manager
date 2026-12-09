@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>免费域名管家 - 总控台</title>
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <div class="app" id="app-root">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🌐</div>
+        <div style="flex:1;">
+          <div class="brand-title">免费域名管家</div>
+          <div class="brand-sub">v1.0 · 本地安全版</div>
+        </div>
+        <button id="btn-hide-sidebar" class="btn-hide-sidebar" title="隐藏左侧菜单">◀</button>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="domains">📋 域名总览与续期</button>
+        <button class="nav-btn" data-tab="ns">🧭 名称服务器 (NS)</button>
+        <button class="nav-btn" data-tab="api">⚡ API 直连管理</button>
+        <button class="nav-btn" data-tab="accounts">🔑 平台自动登录账号</button>
+        <button class="nav-btn" data-tab="backup">💾 备份与导入</button>
+        <button class="nav-btn" data-tab="settings">⚙️ 自动续期设置与日志</button>
+      </nav>
+
+      <div class="sidebar-tip">
+        <strong>安全说明</strong>
+        <p>所有账号密码和域名配置仅保存在您本机浏览器里，不上传任何服务器。</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- 页签 1：域名总览 -->
+      <section class="tab-panel active" id="tab-domains">
+        <div class="page-header">
+          <div>
+            <h1>域名总览与到期续期</h1>
+            <p class="desc">一页管理全部免费域名：自动登录、到期前自动续期、实时查看名称服务器</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-check-all-ns" class="btn btn-outline">🔄 批量查实时 NS</button>
+            <button id="btn-scan-renew" class="btn btn-warn">⏰ 立即巡检并续期</button>
+            <button id="btn-add-domain" class="btn btn-primary">➕ 添加域名</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">全部域名</div>
+            <div class="kpi-value" id="kpi-total">0</div>
+          </div>
+          <div class="kpi-card warn">
+            <div class="kpi-label">即将到期（需续期）</div>
+            <div class="kpi-value" id="kpi-urgent">0</div>
+          </div>
+          <div class="kpi-card danger">
+            <div class="kpi-label">已过期</div>
+            <div class="kpi-value" id="kpi-expired">0</div>
+          </div>
+          <div class="kpi-card ok">
+            <div class="kpi-label">已配置自动登录平台</div>
+            <div class="kpi-value" id="kpi-accounts">0</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="filter-search" class="input" placeholder="搜索域名或备注..." />
+          <select id="filter-platform" class="select">
+            <option value="">全部平台</option>
+          </select>
+          <select id="filter-status" class="select">
+            <option value="">全部状态</option>
+            <option value="urgent">即将到期 / 需续期</option>
+            <option value="expired">已过期</option>
+            <option value="unknown">未填到期日</option>
+            <option value="ok">正常</option>
+          </select>
+          <select id="filter-sort" class="select">
+            <option value="expiry_asc">排序：到期日（最近在前）</option>
+            <option value="expiry_desc">排序：到期日（最晚在前）</option>
+            <option value="domain_asc">排序：域名 A → Z</option>
+            <option value="domain_desc">排序：域名 Z → A</option>
+            <option value="platform_asc">排序：按所属平台</option>
+            <option value="default">排序：默认顺序</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="sortable-th" data-sort="domain" style="cursor:pointer;" title="点击按域名排序">域名与备注 ⇅</th>
+                <th class="sortable-th" data-sort="platform" style="cursor:pointer;" title="点击按所属平台排序">所属平台 ⇅</th>
+                <th class="sortable-th" data-sort="expiry" style="cursor:pointer;" title="点击按到期日排序">到期日与倒计时 ⇅</th>
+                <th>当前实时名称服务器 (NS)</th>
+                <th>自动续期</th>
+                <th>快捷操作</th>
+              </tr>
+            </thead>
+            <tbody id="domains-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 页签 2：名称服务器管理 -->
+      <section class="tab-panel" id="tab-ns">
+        <div class="page-header">
+          <div>
+            <h1>名称服务器 (Nameserver / NS) 管理</h1>
+            <p class="desc">维护您常用的 NS 模板（如 Cloudflare 专属 NS），对比各域名当前实际生效的 NS，并一键打开平台自动填充保存</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-ns-refresh-all" class="btn btn-outline">🔄 重新检测全部 NS</button>
+            <button id="btn-add-ns-tpl" class="btn btn-primary">➕ 新建 NS 模板</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">我的常用名称服务器模板</div>
+          <p class="card-desc">建议先把第一条「Cloudflare 常用 NS」改成您 Cloudflare 后台实际分配的两条专属 NS（例如 <code>xxx.ns.cloudflare.com</code>）。</p>
+          <div id="ns-templates-grid" class="tpl-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">域名名称服务器状态核对与一键修改</div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>域名</th>
+                  <th>平台</th>
+                  <th>目标 NS 模板</th>
+                  <th>当前全网生效 NS（DoH 实时）</th>
+                  <th>核对结果</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="ns-domains-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 页签 2.5：API 直连管理（支持同平台多账号） -->
+      <section class="tab-panel" id="tab-api">
+        <div class="page-header">
+          <div>
+            <h1>⚡ API 直连管理（支持同平台多账号 · 免切号）</h1>
+            <p class="desc">同一个平台（例如 DigitalPlat、Cloudflare）可添加任意多个账号 Token！点击「全部同步」会自动把每个域名绑定到它所属的账号，改 NS 时自动调用对应账号的 Token，绝不串号。</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-api-sync-all" class="btn btn-success">🔄 全部 API 账号一键同步</button>
+            <button id="btn-api-add-dp" class="btn btn-primary">➕ 添加 DigitalPlat 账号</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">快速添加其他平台 API 账号</div>
+          <div class="act-group" id="api-quick-add-bar"></div>
+        </div>
+
+        <div id="api-providers-grid" class="accounts-grid"></div>
+      </section>
+
+      <!-- 页签 3：平台账号管理 -->
+      <section class="tab-panel" id="tab-accounts">
+        <div class="page-header">
+          <div>
+            <h1>平台自动登录账号管理</h1>
+            <p class="desc">登录一次后浏览器会记住登录态；开启后台静默保活后，插件会定期续命，尽量免去重复登录与验证码。</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-keepalive-all" class="btn btn-success">🔄 立即保活并检测登录态</button>
+          </div>
+        </div>
+        <div id="accounts-grid" class="accounts-grid"></div>
+      </section>
+
+      <!-- 页签 4：独立备份与导入 -->
+      <section class="tab-panel" id="tab-backup">
+        <div class="page-header">
+          <div>
+            <h1>💾 数据备份、恢复与书签导入</h1>
+            <p class="desc">一键导出或恢复全部域名、NS 模板、API Token 与平台登录密码</p>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">已收录域名</div>
+            <div class="kpi-value" id="bak-domains">0</div>
+          </div>
+          <div class="kpi-card ok">
+            <div class="kpi-label">API 账号 Token</div>
+            <div class="kpi-value" id="bak-apis">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">平台登录配置</div>
+            <div class="kpi-value" id="bak-accounts">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">名称服务器模板</div>
+            <div class="kpi-value" id="bak-templates">0</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">导出与恢复 JSON 备份</div>
+            <p class="card-desc">换电脑或重装浏览器前，建议点「导出完整备份」把全部域名、NS 模板、API Token 和平台密码一次性存到本地（请妥善保管，勿发给他人）。</p>
+            <div class="form-stack">
+              <button id="btn-export-full" class="btn btn-primary">📦 导出完整备份（含全部密码与 Token）</button>
+              <button id="btn-export-json" class="btn btn-outline">📤 导出脱敏备份（不含密码与 Token）</button>
+              <label class="btn btn-success file-btn" style="justify-content:center;">
+                📥 导入恢复备份 (JSON)
+                <input type="file" id="input-import-json" accept=".json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">从 Chrome 书签导入新域名</div>
+            <p class="card-desc">以后在浏览器书签里收藏了新的免费域名，可以把 Chrome 导出的书签 HTML 文件拖进来或点下方按钮，自动识别新增域名。</p>
+            <div class="form-stack">
+              <label class="btn btn-outline file-btn" style="justify-content:center;">
+                🔖 选择 Chrome 书签 HTML 文件导入
+                <input type="file" id="input-import-bookmarks" accept=".html,.htm" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 页签 5：自动续期设置与日志 -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="page-header">
+          <div>
+            <h1>⚙️ 自动续期设置与运行日志</h1>
+            <p class="desc">自定义后台巡检频率、保活间隔、自动点击开关与操作记录</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">自动化与提醒规则</div>
+          <form id="settings-form" class="form-stack">
+            <div class="two-col">
+              <label class="field">
+                <span>后台巡检间隔（小时）</span>
+                <input type="number" id="set-interval" class="input" min="1" max="168" value="12" />
+              </label>
+              <label class="field">
+                <span>默认提前几天触发续期提醒/自动续期</span>
+                <input type="number" id="set-days" class="input" min="1" max="90" value="7" />
+              </label>
+            </div>
+            <label class="field" style="max-width:360px;">
+              <span>后台静默保活间隔（小时，延长免登录有效期）</span>
+              <input type="number" id="set-keepalive-interval" class="input" min="1" max="72" value="6" />
+            </label>
+            <label class="check-field">
+              <input type="checkbox" id="set-keepalive" />
+              <span>开启后台定时静默保活（自动续命登录状态，不弹窗口）</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" id="set-notify" />
+              <span>开启浏览器桌面提醒（到期前自动弹窗通知）</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" id="set-auto-login" />
+              <span>自动登录时，无验证码自动点击「登录」按钮</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" id="set-auto-renew" />
+              <span>找到续期按钮且无验证码时，自动点击「续期」按钮</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" id="set-auto-ns" />
+              <span>自动填好名称服务器 (NS) 后自动点击保存（不勾选则高亮按钮等您核对后点保存，更稳妥）</span>
+            </label>
+            <div>
+              <button type="submit" class="btn btn-primary">💾 保存设置</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head-row">
+            <div class="card-title">运行与续期日志</div>
+            <button id="btn-clear-logs" class="btn btn-ghost">清空日志</button>
+          </div>
+          <div id="logs-list" class="logs-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 弹窗：新增/编辑域名 -->
+  <div id="modal-domain" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modal-domain-title">添加域名</h2>
+        <button class="icon-close" data-close="modal-domain">✕</button>
+      </div>
+      <form id="form-domain" class="form-stack">
+        <input type="hidden" id="dom-id" />
+        <label class="field">
+          <span>域名（例如 liubo.dpdns.org）*</span>
+          <input type="text" id="dom-name" class="input" required placeholder="输入域名，不带 https://" />
+        </label>
+        <label class="field">
+          <span>所属免费域名平台 *</span>
+          <select id="dom-platform" class="select"></select>
+        </label>
+        <label class="field">
+          <span>绑定的 API 账号（多账号时用于区分归属，API 同步会自动绑定）</span>
+          <select id="dom-api-profile" class="select"></select>
+        </label>
+        <div class="two-col-sm">
+          <label class="field">
+            <span>到期日期（留空则显示未设置）</span>
+            <input type="date" id="dom-expiry" class="input" />
+          </label>
+          <label class="field">
+            <span>提前几天续期提醒</span>
+            <input type="number" id="dom-renew-days" class="input" min="1" max="90" value="14" />
+          </label>
+        </div>
+        <label class="field">
+          <span>目标名称服务器 (NS) 模板</span>
+          <select id="dom-ns-tpl" class="select"></select>
+        </label>
+        <label class="field">
+          <span>专属自定义 NS（可选，每行一条，填写后优先于上方模板）</span>
+          <textarea id="dom-custom-ns" class="textarea" rows="3" placeholder="例如：&#10;anna.ns.cloudflare.com&#10;bob.ns.cloudflare.com"></textarea>
+        </label>
+        <label class="field">
+          <span>平台直达管理网址（可选，留空自动使用平台默认后台）</span>
+          <input type="url" id="dom-manage-url" class="input" placeholder="https://..." />
+        </label>
+        <label class="field">
+          <span>备注说明</span>
+          <input type="text" id="dom-note" class="input" placeholder="例如：用于博客 / 节点 / 面板" />
+        </label>
+        <label class="check-field">
+          <input type="checkbox" id="dom-permanent" />
+          <span>永久有效（无到期日，无需自动续期）</span>
+        </label>
+        <label class="check-field">
+          <input type="checkbox" id="dom-auto-renew" checked />
+          <span>开启到期前自动续期</span>
+        </label>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-domain">取消</button>
+          <button type="submit" class="btn btn-primary">保存域名</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 弹窗：新增/编辑 NS 模板 -->
+  <div id="modal-ns-tpl" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modal-tpl-title">编辑名称服务器模板</h2>
+        <button class="icon-close" data-close="modal-ns-tpl">✕</button>
+      </div>
+      <form id="form-ns-tpl" class="form-stack">
+        <input type="hidden" id="tpl-id" />
+        <label class="field">
+          <span>模板名称 *</span>
+          <input type="text" id="tpl-name" class="input" required placeholder="例如：我的 Cloudflare 主账号 NS" />
+        </label>
+        <label class="field">
+          <span>服务商名称</span>
+          <input type="text" id="tpl-provider" class="input" placeholder="例如：Cloudflare / Hostry / ClouDNS" />
+        </label>
+        <label class="field">
+          <span>名称服务器列表（每行一条）*</span>
+          <textarea id="tpl-ns-list" class="textarea" rows="4" required placeholder="例如：&#10;aria.ns.cloudflare.com&#10;duke.ns.cloudflare.com"></textarea>
+        </label>
+        <label class="field">
+          <span>备注</span>
+          <input type="text" id="tpl-note" class="input" placeholder="选填备注" />
+        </label>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-ns-tpl">取消</button>
+          <button type="submit" class="btn btn-primary">保存模板</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 中文月历弹出窗口（带「清除 / 永久有效 / 今天」按钮） -->
+  <div id="date-popover" class="date-popover hidden">
+    <div class="cal-header">
+      <button type="button" id="cal-prev-year" class="cal-nav-btn" title="上一年">«</button>
+      <button type="button" id="cal-prev-month" class="cal-nav-btn" title="上一月">‹</button>
+      <div class="cal-title" id="cal-title">2027年 5月</div>
+      <button type="button" id="cal-next-month" class="cal-nav-btn" title="下一月">›</button>
+      <button type="button" id="cal-next-year" class="cal-nav-btn" title="下一年">»</button>
+    </div>
+    <div class="cal-weekdays">
+      <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+    </div>
+    <div class="cal-days" id="cal-days"></div>
+    <div class="cal-footer">
+      <button type="button" id="date-popover-clear" class="cal-foot-btn">清除</button>
+      <button type="button" id="date-popover-perm" class="cal-foot-btn perm">♾️ 永久有效</button>
+      <button type="button" id="date-popover-today" class="cal-foot-btn">今天</button>
+    </div>
+  </div>
+
+  <!-- 轻量备注小窗口 -->
+  <div id="note-popover" class="note-popover hidden">
+    <div class="note-popover-title" id="note-popover-domain">域名备注</div>
+    <textarea id="note-popover-input" class="textarea" rows="3" placeholder="输入备注说明（例如用途、关联账号等）..."></textarea>
+    <div class="note-popover-actions">
+      <button type="button" id="note-popover-save" class="btn btn-primary btn-xs">💾 保存备注</button>
+      <button type="button" id="note-popover-del" class="btn btn-danger-ghost btn-xs">🗑️ 删除备注</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

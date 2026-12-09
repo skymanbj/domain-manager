@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "域名管家",
+  "short_name": "域名管家",
+  "version": "1.0.0",
+  "description": "统一管理多个免费域名平台：自动登录、到期前自动续期提醒与执行、名称服务器 (NS) 实时检测与一键配置。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "域名管家",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://domain-api.digitalplat.org/*",
+    "https://dashboard.digitalplat.org/*",
+    "https://dash.domain.digitalplat.org/*",
+    "https://register.us.kg/*",
+    "https://nic.us.kg/*",
+    "https://publiczone.org/*",
+    "https://dash.publiczone.org/*",
+    "https://www.gname.com/*",
+    "https://*.dnshe.com/*",
+    "https://dynv6.com/*",
+    "https://desec.io/*",
+    "https://www.cloudns.net/*",
+    "https://api.cloudns.net/*",
+    "https://api.cloudflare.com/*",
+    "https://cfdns.6969.qzz.io/*",
+    "https://cloudflare-dns.com/*",
+    "https://dns.google/*",
+    "https://dns.alidns.com/*",
+    "https://doh.pub/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://dashboard.digitalplat.org/*",
+        "https://dash.domain.digitalplat.org/*",
+        "https://register.us.kg/*",
+        "https://nic.us.kg/*",
+        "https://publiczone.org/*",
+    "https://dash.publiczone.org/*",
+        "https://www.gname.com/*",
+        "https://*.dnshe.com/*",
+        "https://dynv6.com/*",
+        "https://desec.io/*",
+        "https://www.cloudns.net/*"
+      ],
+      "js": [
+        "content/automation.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

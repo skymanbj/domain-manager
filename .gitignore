@@ -1,0 +1,7 @@
+# 忽略备份文件，防止误将密码和 API Token 推送到 GitHub
+*backup*.json
+*.env
+.env*
+*.log
+.DS_Store
+Thumbs.db

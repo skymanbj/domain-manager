@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>免费域名管家</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>🌐 免费域名管家</h1>
+      <p class="subtitle">自动登录 · 到期续期 · 名称服务器</p>
+    </div>
+    <button id="btn-open-dashboard" class="btn btn-primary">打开总控台</button>
+  </header>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-num" id="stat-total">0</div>
+      <div class="stat-label">全部域名</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-num" id="stat-urgent">0</div>
+      <div class="stat-label">即将到期</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="stat-num" id="stat-expired">0</div>
+      <div class="stat-label">已过期</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div style="margin-bottom:10px;display:flex;flex-direction:column;gap:6px;">
+      <button id="btn-scrape-tab" class="btn btn-sm" style="width:100%;padding:9px 12px;font-size:13px;background:#16a34a;">
+        📥 一键拉取当前网页的域名与到期日
+      </button>
+      <button id="btn-scrape-dns" class="btn btn-sm" style="width:100%;padding:9px 12px;font-size:13px;background:#2563eb;">
+        🧭 一键抓取当前网页里的 DNS / NS 服务器
+      </button>
+      <div id="scrape-result" style="display:none;margin-top:2px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.45;background:#eff6ff;color:#1e3a8a;word-break:break-all;"></div>
+    </div>
+    <div class="section-head">
+      <h2>需要关注的域名</h2>
+      <button id="btn-scan-now" class="btn btn-ghost">立即巡检</button>
+    </div>
+    <div id="urgent-list" class="list"></div>
+  </section>
+
+  <footer class="footer">
+    <span id="last-scan-text">上次巡检：尚未巡检</span>
+    <button id="btn-go-ns" class="link-btn">管理名称服务器 →</button>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

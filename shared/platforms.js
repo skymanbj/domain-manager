@@ -48,7 +48,7 @@ export const PLATFORMS = [
     loginUrl: 'https://www.gname.com/login?refer=https%3A%2F%2Fwww.gname.com%2Fuser',
     dashboardUrl: 'https://www.gname.com/user#/admin_ym',
     nsManageUrl: 'https://www.gname.com/user#/admin_ym',
-    hosts: ['www.gname.com'],
+    hosts: ['www.gname.com', 'gname.com', 'gname.vip', 'www.gname.vip'],
     supportsNs: true,
     hasCaptchaHint: true,
     loginNote: '国内域名平台，登录常有滑块或图形验证码',

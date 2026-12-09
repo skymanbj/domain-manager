@@ -136,6 +136,20 @@ function renderKpis() {
     if (st.code === 'urgent') urgent += 1;
     if (st.code === 'expired') expired += 1;
   }
+  const connectedNames = [];
+  const unconnectedNames = [];
+  for (const p of PLATFORMS) {
+    const acc = state.accounts[p.id];
+    const hasLogin = Boolean(acc && ((acc.username && acc.password) || (acc.method && acc.method !== 'password')));
+    const hasApi = state.apiProfiles.some((ap) => ap.providerId === p.id && ap.token);
+    const isOnline = state.sessionStatus?.[p.id]?.loggedIn === true;
+    if (hasLogin || hasApi || isOnline) {
+      const mode = hasApi && hasLogin ? 'API+登录' : hasApi ? 'API' : hasLogin ? '登录' : '在线免登';
+      connectedNames.push(`${p.shortName}(${mode})`);
+    } else {
+      unconnectedNames.push(p.shortName);
+    }
+  }
   const configuredAccounts = Object.values(state.accounts).filter(
     (a) => a && ((a.username && a.password) || (a.method && a.method !== 'password'))
   ).length;
@@ -143,7 +157,12 @@ function renderKpis() {
   document.getElementById('kpi-total').textContent = String(state.domains.length);
   document.getElementById('kpi-urgent').textContent = String(urgent);
   document.getElementById('kpi-expired').textContent = String(expired);
-  document.getElementById('kpi-accounts').textContent = `${configuredAccounts} / ${PLATFORMS.length}`;
+  document.getElementById('kpi-accounts').textContent = `${connectedNames.length} / ${PLATFORMS.length}`;
+  const accCard = document.getElementById('kpi-accounts-card');
+  if (accCard) {
+    accCard.title = `已接入：${connectedNames.join('、') || '无'}\n未接入：${unconnectedNames.join('、') || '无'}（点击查看）`;
+    accCard.onclick = () => switchTab('accounts');
+  }
 
   const bakDomains = document.getElementById('bak-domains');
   if (bakDomains) bakDomains.textContent = String(state.domains.length);
@@ -230,6 +249,11 @@ function renderDomainsTable() {
     const boundApi = d.apiProfileId
       ? state.apiProfiles.find((ap) => ap.id === d.apiProfileId)
       : null;
+    const apiTagText = boundApi
+      ? (boundApi.label.trim().toLowerCase() === platform.shortName.trim().toLowerCase()
+          ? '⚡ API'
+          : `⚡ ${boundApi.label}`)
+      : '';
 
     const hasNote = Boolean((d.note || '').trim());
     const tr = document.createElement('tr');
@@ -242,9 +266,10 @@ function renderDomainsTable() {
         </div>
       </td>
       <td>
-        <div><strong>${escapeHtml(platform.shortName)}</strong></div>
-        <div class="domain-note">${platform.supportsNs ? '支持 NS' : '无独立 NS'}</div>
-        ${boundApi ? `<div style="margin-top:3px;"><span class="badge badge-info">⚡ ${escapeHtml(boundApi.label)}</span></div>` : ''}
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong>${escapeHtml(platform.shortName)}</strong>
+          ${apiTagText ? `<span class="badge badge-info">${escapeHtml(apiTagText)}</span>` : ''}
+        </div>
       </td>
       <td>
         <div><span class="badge ${badgeClass}">${escapeHtml(status.label)}</span></div>

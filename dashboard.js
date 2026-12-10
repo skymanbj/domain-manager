@@ -92,7 +92,7 @@ function populatePlatformSelects() {
   for (const p of PLATFORMS) {
     const opt1 = document.createElement('option');
     opt1.value = p.id;
-    opt1.textContent = p.name;
+    opt1.textContent = p.shortName;
     filterSel.appendChild(opt1);
 
     const opt2 = document.createElement('option');
@@ -158,6 +158,24 @@ function renderKpis() {
   document.getElementById('kpi-urgent').textContent = String(urgent);
   document.getElementById('kpi-expired').textContent = String(expired);
   document.getElementById('kpi-accounts').textContent = `${connectedNames.length} / ${PLATFORMS.length}`;
+
+  // 即将到期 / 已过期平时为 0 时自动隐藏，有警报时自动显示且支持点击筛选
+  const urgentCard = document.getElementById('kpi-urgent-card');
+  if (urgentCard) {
+    urgentCard.classList.toggle('hidden', urgent === 0);
+    urgentCard.onclick = () => {
+      document.getElementById('filter-status').value = 'urgent';
+      renderDomainsTable();
+    };
+  }
+  const expiredCard = document.getElementById('kpi-expired-card');
+  if (expiredCard) {
+    expiredCard.classList.toggle('hidden', expired === 0);
+    expiredCard.onclick = () => {
+      document.getElementById('filter-status').value = 'expired';
+      renderDomainsTable();
+    };
+  }
   const accCard = document.getElementById('kpi-accounts-card');
   if (accCard) {
     accCard.title = `已接入：${connectedNames.join('、') || '无'}\n未接入：${unconnectedNames.join('、') || '无'}（点击查看）`;
@@ -180,6 +198,12 @@ function renderDomainsTable() {
   const statusFilter = document.getElementById('filter-status').value;
   const sortMode = document.getElementById('filter-sort')?.value || 'expiry_asc';
 
+  const isFiltering = Boolean(keyword || platformFilter || statusFilter);
+  const clearSearchBtn = document.getElementById('btn-clear-search');
+  if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', !keyword);
+  const resetBtn = document.getElementById('btn-reset-filters');
+  if (resetBtn) resetBtn.classList.toggle('hidden', !isFiltering);
+
   const filtered = state.domains.filter((d) => {
     if (platformFilter && d.platformId !== platformFilter) return false;
     if (keyword) {
@@ -195,6 +219,12 @@ function renderDomainsTable() {
     }
     return true;
   });
+
+  // 有筛选时动态显示「当前筛选数 / 总数」，无筛选时显示总数
+  const totalEl = document.getElementById('kpi-total');
+  if (totalEl) {
+    totalEl.textContent = isFiltering ? `${filtered.length} / ${state.domains.length}` : String(state.domains.length);
+  }
 
   // 排序逻辑
   const expiryScore = (d) => {
@@ -514,7 +544,9 @@ function renderApiTab() {
   for (const profile of state.apiProfiles) {
     const prov = API_PROVIDERS.find((p) => p.id === profile.providerId) || API_PROVIDERS[0];
     const configured = Boolean(profile.token);
-    const boundCount = state.domains.filter((d) => d.apiProfileId === profile.id).length;
+    const boundDomains = state.domains.filter((d) => d.apiProfileId === profile.id);
+    const boundCount = boundDomains.length;
+    const boundTip = boundDomains.map((d) => d.domain).join('\n');
 
     const card = document.createElement('div');
     card.className = 'account-card';
@@ -533,7 +565,7 @@ function renderApiTab() {
       <div class="account-head">
         <div class="account-title">${escapeHtml(prov.shortName)}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-          ${boundCount > 0 ? `<span class="badge badge-info">已绑 ${boundCount} 个域名</span>` : ''}
+          ${boundCount > 0 ? `<span class="badge badge-info api-bound-badge" style="cursor:pointer;" title="已绑定的域名（点击查看）：\n${escapeHtml(boundTip)}">已绑 ${boundCount} 个域名</span>` : ''}
           ${prov.supportsApiSetNs ? '<span class="badge badge-ok">支持 API 改 NS</span>' : ''}
           <span class="badge ${configured ? 'badge-ok' : 'badge-muted'}">${configured ? '已填 Token' : '未填 Token'}</span>
         </div>
@@ -558,6 +590,18 @@ function renderApiTab() {
         profile[inp.dataset.key] = inp.value.trim();
       });
     };
+
+    const boundBadge = card.querySelector('.api-bound-badge');
+    if (boundBadge) {
+      boundBadge.onclick = () => {
+        document.getElementById('filter-search').value = '';
+        document.getElementById('filter-status').value = '';
+        document.getElementById('filter-platform').value = profile.providerId;
+        switchTab('domains');
+        renderDomainsTable();
+        showToast(`${profile.label} 已绑定：${boundDomains.map((d) => d.domain).join('、')}`);
+      };
+    }
 
     card.querySelector('[data-act="save"]').onclick = async () => {
       applyInputsToProfile();
@@ -927,6 +971,23 @@ function bindEvents() {
   document.getElementById('filter-search').oninput = renderDomainsTable;
   document.getElementById('filter-platform').onchange = renderDomainsTable;
   document.getElementById('filter-status').onchange = renderDomainsTable;
+
+  const clearSearchBtn = document.getElementById('btn-clear-search');
+  if (clearSearchBtn) {
+    clearSearchBtn.onclick = () => {
+      document.getElementById('filter-search').value = '';
+      renderDomainsTable();
+    };
+  }
+  const resetBtn = document.getElementById('btn-reset-filters');
+  if (resetBtn) {
+    resetBtn.onclick = () => {
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-platform').value = '';
+      document.getElementById('filter-status').value = '';
+      renderDomainsTable();
+    };
+  }
 
   const sortSelect = document.getElementById('filter-sort');
   if (sortSelect) {

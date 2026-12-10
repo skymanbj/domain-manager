@@ -15,6 +15,51 @@ export const DEFAULT_SETTINGS = {
   lastKeepAliveAt: ''
 };
 
+// 按域名自动去重并智能合并字段（保留更完整的到期日、NS、API 账号与备注）
+function deduplicateDomains(list) {
+  if (!Array.isArray(list)) return { list: [], changed: false };
+  const map = new Map();
+  let changed = false;
+
+  for (const raw of list) {
+    const key = String(raw?.domain || '').trim().toLowerCase();
+    if (!key) {
+      changed = true;
+      continue;
+    }
+    const item = { ...raw, domain: key };
+    if (!map.has(key)) {
+      map.set(key, item);
+    } else {
+      changed = true;
+      const prev = map.get(key);
+      // 合并策略：谁有有效值就保留谁，优先保留带 apiProfileId / 非空到期日 / 非空 NS 的数据
+      const merged = {
+        ...prev,
+        platformId: item.apiProfileId ? item.platformId : (prev.apiProfileId ? prev.platformId : (item.platformId || prev.platformId)),
+        apiProfileId: prev.apiProfileId || item.apiProfileId || '',
+        remoteId: prev.remoteId || item.remoteId || '',
+        expiryDate:
+          prev.expiryDate === 'PERMANENT' || item.expiryDate === 'PERMANENT'
+            ? 'PERMANENT'
+            : (prev.expiryDate || item.expiryDate || ''),
+        liveNs: (prev.liveNs?.length && !prev.liveNs[0]?.startsWith('(未设置'))
+          ? prev.liveNs
+          : (item.liveNs?.length ? item.liveNs : prev.liveNs || []),
+        lastCheckedAt: prev.lastCheckedAt || item.lastCheckedAt || '',
+        manageUrl: prev.manageUrl || item.manageUrl || '',
+        note: prev.note || item.note || '',
+        targetNsTemplateId: prev.targetNsTemplateId || item.targetNsTemplateId || '',
+        customNs: prev.customNs?.length ? prev.customNs : (item.customNs || []),
+        autoRenew: prev.expiryDate === 'PERMANENT' || item.expiryDate === 'PERMANENT' ? false : Boolean(prev.autoRenew || item.autoRenew)
+      };
+      map.set(key, merged);
+    }
+  }
+
+  return { list: Array.from(map.values()), changed };
+}
+
 export async function ensureInitialized() {
   const data = await chrome.storage.local.get([
     'initialized',
@@ -101,8 +146,9 @@ export async function ensureInitialized() {
         }
         return d;
       });
-    if (domainsModified) {
-      updates.domains = cleanedDomains;
+    const dedup = deduplicateDomains(cleanedDomains);
+    if (domainsModified || dedup.changed) {
+      updates.domains = dedup.list;
     }
     const curProfiles = updates.apiProfiles || data.apiProfiles || [];
     const cleanedProfiles = curProfiles.filter((p) => !removedPlatforms.has(p.providerId));
@@ -162,7 +208,8 @@ export async function saveApiProfiles(apiProfiles) {
 }
 
 export async function saveDomains(domains) {
-  await chrome.storage.local.set({ domains });
+  const { list } = deduplicateDomains(domains);
+  await chrome.storage.local.set({ domains: list });
 }
 
 export async function saveAccounts(accounts) {

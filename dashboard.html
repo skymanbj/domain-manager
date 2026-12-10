@@ -48,45 +48,41 @@
           </div>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-label">全部域名</div>
-            <div class="kpi-value" id="kpi-total">0</div>
+        <div class="toolbar toolbar-card unified-bar" id="domains-kpi-bar">
+          <div class="stat-pills">
+            <span class="stat-pill">全部域名 <strong id="kpi-total">0</strong></span>
+            <span class="stat-pill warn hidden" id="kpi-urgent-card" title="点击仅查看即将到期域名">⚠️ 即将到期 <strong id="kpi-urgent">0</strong></span>
+            <span class="stat-pill danger hidden" id="kpi-expired-card" title="点击仅查看已过期域名">🚨 已过期 <strong id="kpi-expired">0</strong></span>
+            <span class="stat-pill ok" id="kpi-accounts-card">已接入 <strong id="kpi-accounts">0</strong></span>
           </div>
-          <div class="kpi-card warn">
-            <div class="kpi-label">即将到期（需续期）</div>
-            <div class="kpi-value" id="kpi-urgent">0</div>
-          </div>
-          <div class="kpi-card danger">
-            <div class="kpi-label">已过期</div>
-            <div class="kpi-value" id="kpi-expired">0</div>
-          </div>
-          <div class="kpi-card ok" id="kpi-accounts-card" style="cursor:pointer;">
-            <div class="kpi-label">已接入平台（API / 登录）</div>
-            <div class="kpi-value" id="kpi-accounts">0</div>
-          </div>
-        </div>
 
-        <div class="toolbar">
-          <input type="text" id="filter-search" class="input" placeholder="搜索域名或备注..." />
-          <select id="filter-platform" class="select">
-            <option value="">全部平台</option>
-          </select>
-          <select id="filter-status" class="select">
-            <option value="">全部状态</option>
-            <option value="urgent">即将到期 / 需续期</option>
-            <option value="expired">已过期</option>
-            <option value="unknown">未填到期日</option>
-            <option value="ok">正常</option>
-          </select>
-          <select id="filter-sort" class="select">
-            <option value="expiry_asc">排序：到期日（最近在前）</option>
-            <option value="expiry_desc">排序：到期日（最晚在前）</option>
-            <option value="domain_asc">排序：域名 A → Z</option>
-            <option value="domain_desc">排序：域名 Z → A</option>
-            <option value="platform_asc">排序：按所属平台</option>
-            <option value="default">排序：默认顺序</option>
-          </select>
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="filter-search" class="search-input" placeholder="搜索域名或备注..." />
+            <button type="button" id="btn-clear-search" class="search-clear hidden" title="清空搜索">✕</button>
+          </div>
+
+          <div class="toolbar-controls">
+            <select id="filter-platform" class="select toolbar-select" title="按所属平台筛选">
+              <option value="">全部平台</option>
+            </select>
+            <select id="filter-status" class="select toolbar-select" title="按到期状态筛选">
+              <option value="">全部状态</option>
+              <option value="urgent">即将到期 / 需续期</option>
+              <option value="expired">已过期</option>
+              <option value="unknown">未填到期日</option>
+              <option value="ok">正常</option>
+            </select>
+            <select id="filter-sort" class="select toolbar-select sort-select" title="切换排序方式">
+              <option value="expiry_asc">⇅ 到期日近→远</option>
+              <option value="expiry_desc">⇅ 到期日远→近</option>
+              <option value="domain_asc">⇅ 域名 A→Z</option>
+              <option value="domain_desc">⇅ 域名 Z→A</option>
+              <option value="platform_asc">⇅ 按平台分组</option>
+              <option value="default">⇅ 默认顺序</option>
+            </select>
+            <button type="button" id="btn-reset-filters" class="btn btn-ghost btn-xs hidden" title="恢复全部显示">重置</button>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -96,7 +92,7 @@
                 <th class="sortable-th" data-sort="domain" style="cursor:pointer;" title="点击按域名排序">域名与备注 ⇅</th>
                 <th class="sortable-th" data-sort="platform" style="cursor:pointer;" title="点击按所属平台排序">所属平台 ⇅</th>
                 <th class="sortable-th" data-sort="expiry" style="cursor:pointer;" title="点击按到期日排序">到期日与倒计时 ⇅</th>
-                <th>当前实时名称服务器 (NS)</th>
+                <th>名称服务器 (NS)</th>
                 <th>自动续期</th>
                 <th>快捷操作</th>
               </tr>

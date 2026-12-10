@@ -1090,6 +1090,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                     existing.apiProfileId = profileId;
                     touched = true;
                   }
+                  if (item.platformId && existing.platformId !== item.platformId) {
+                    existing.platformId = item.platformId;
+                    touched = true;
+                  }
                   if (item.liveNs?.length) {
                     existing.liveNs = item.liveNs;
                     existing.lastCheckedAt = new Date().toISOString();

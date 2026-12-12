@@ -549,7 +549,7 @@ function renderApiTab() {
     const boundTip = boundDomains.map((d) => d.domain).join('\n');
 
     const card = document.createElement('div');
-    card.className = 'account-card';
+    card.className = `account-card plat-${profile.providerId}`;
 
     const fieldsHtml = prov.fields
       .map(
@@ -563,24 +563,27 @@ function renderApiTab() {
 
     card.innerHTML = `
       <div class="account-head">
-        <div class="account-title">${escapeHtml(prov.shortName)}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-          ${boundCount > 0 ? `<span class="badge badge-info api-bound-badge" style="cursor:pointer;" title="已绑定的域名（点击查看）：\n${escapeHtml(boundTip)}">已绑 ${boundCount} 个域名</span>` : ''}
-          ${prov.supportsApiSetNs ? '<span class="badge badge-ok">支持 API 改 NS</span>' : ''}
-          <span class="badge ${configured ? 'badge-ok' : 'badge-muted'}">${configured ? '已填 Token' : '未填 Token'}</span>
+        <div class="account-title-wrap">
+          <div class="account-title">${escapeHtml(prov.shortName)}</div>
+          <div class="account-subtitle">${escapeHtml(profile.label || prov.shortName)}</div>
+        </div>
+        <div class="account-badges">
+          ${boundCount > 0 ? `<span class="badge badge-info api-bound-badge" style="cursor:pointer;" title="已绑定的域名（点击查看）：\n${escapeHtml(boundTip)}">已绑 ${boundCount} 个</span>` : ''}
+          ${prov.supportsApiSetNs ? '<span class="badge badge-ok">API改NS</span>' : ''}
+          <span class="badge ${configured ? 'badge-ok' : 'badge-muted'}">${configured ? '已配置' : '未填Token'}</span>
         </div>
       </div>
       <label class="field" style="font-size:13px;">
-        <span>账号名称（自己起个好记的名字，如：DigitalPlat 主号 / 副号1）</span>
-        <input type="text" class="input api-label" value="${escapeHtml(profile.label || '')}" placeholder="例如：DigitalPlat 账号1 (skymanbj)" />
+        <span>账号名称（如：DigitalPlat 主号 / 副号1）</span>
+        <input type="text" class="input api-label" value="${escapeHtml(profile.label || '')}" placeholder="例如：DigitalPlat 账号1" />
       </label>
       ${fieldsHtml}
       <div class="domain-note">${escapeHtml(prov.tip)}</div>
-      <div class="act-group">
+      <div class="card-footer-actions">
         <button class="btn btn-primary btn-xs" data-act="save">💾 保存</button>
-        <button class="btn btn-success btn-xs" data-act="sync">⚡ 测试并同步</button>
-        <a class="btn btn-ghost btn-xs" href="${escapeHtml(prov.tokenUrl)}" target="_blank" rel="noreferrer">获取 Token</a>
-        <button class="btn btn-danger-ghost btn-xs" data-act="del">删</button>
+        <button class="btn btn-success btn-xs" data-act="sync">⚡ 测试同步</button>
+        <a class="btn btn-outline btn-xs" href="${escapeHtml(prov.tokenUrl)}" target="_blank" rel="noreferrer">🔑 Token</a>
+        <button class="btn btn-danger-ghost btn-xs" style="flex:0 0 auto;" data-act="del">删</button>
       </div>
     `;
 
@@ -648,7 +651,9 @@ function renderAccountsTab() {
   for (const p of PLATFORMS) {
     const acc = state.accounts[p.id] || { method: 'password', username: '', password: '', note: '' };
     const method = acc.method || 'password';
-    const configured = method !== 'password' || Boolean(acc.username && acc.password);
+    const hasLogin = method !== 'password' || Boolean(acc.username && acc.password);
+    const hasApi = state.apiProfiles.some((ap) => ap.providerId === p.id && ap.token);
+    const configured = hasLogin || hasApi;
     const methodLabel =
       method === 'github'
         ? 'GitHub 登录'
@@ -656,9 +661,11 @@ function renderAccountsTab() {
           ? 'Google 登录'
           : method === 'cookie'
             ? 'Cookie 免登'
-            : configured
+            : hasLogin
               ? '已存账密'
-              : '未配置';
+              : hasApi
+                ? '⚡ 已接 API'
+                : '未填账密';
     const sess = state.sessionStatus?.[p.id];
     const sessBadge =
       sess?.loggedIn === true
@@ -670,17 +677,22 @@ function renderAccountsTab() {
             : '<span class="badge badge-muted">未检测</span>';
 
     const card = document.createElement('div');
-    card.className = 'account-card';
+    card.className = `account-card plat-${p.id}`;
     const hidePwdFields = method !== 'password' ? 'display:none;' : '';
+    const subMatch = p.name.match(/\((.+)\)/);
+    const subtitle = subMatch ? subMatch[1] : p.dashboardUrl.replace(/^https?:\/\//, '');
     card.innerHTML = `
       <div class="account-head">
-        <div class="account-title">${escapeHtml(p.name)}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+        <div class="account-title-wrap">
+          <div class="account-title">${escapeHtml(p.shortName)}</div>
+          <div class="account-subtitle" title="${escapeHtml(p.name)}">${escapeHtml(subtitle)}</div>
+        </div>
+        <div class="account-badges">
           ${sessBadge}
           <span class="badge ${configured ? 'badge-info' : 'badge-muted'}">${methodLabel}</span>
         </div>
       </div>
-      <div class="domain-note">${escapeHtml(p.loginNote || '')}${p.hasCaptchaHint ? ' · ⚠️ 可能有验证码' : ''}${sess?.note ? ` · 状态：${escapeHtml(sess.note)}` : ''}</div>
+      <div class="domain-note">${escapeHtml(p.loginNote || '')}${p.hasCaptchaHint ? ' · ⚠️ 可能有验证码' : ''}${sess?.note ? ` · ${escapeHtml(sess.note)}` : ''}</div>
       <label class="field" style="font-size:13px;">
         <span>登录方式</span>
         <select class="select acc-method">
@@ -693,11 +705,11 @@ function renderAccountsTab() {
       <input type="text" class="input acc-user" style="${hidePwdFields}" placeholder="登录邮箱 / 账号" value="${escapeHtml(acc.username || '')}" />
       <input type="password" class="input acc-pass" style="${hidePwdFields}" placeholder="登录密码（仅存本机浏览器）" value="${escapeHtml(acc.password || '')}" />
       <input type="text" class="input acc-note" placeholder="备注（如：绑定的 GitHub 账号名）" value="${escapeHtml(acc.note || '')}" />
-      <div class="act-group">
-        <button class="btn btn-primary btn-xs" data-act="save">💾 保存配置</button>
-        <button class="btn btn-outline btn-xs" data-act="test">🚀 自动登录</button>
-        <button class="btn btn-success btn-xs" data-act="ping">💓 保活检测</button>
-        <a class="btn btn-ghost btn-xs" href="${escapeHtml(p.dashboardUrl)}" target="_blank" rel="noreferrer">打开官网</a>
+      <div class="card-footer-actions">
+        <button class="btn btn-primary btn-xs" data-act="save">💾 保存</button>
+        <button class="btn btn-outline btn-xs" data-act="test">🚀 登录</button>
+        <button class="btn btn-success btn-xs" data-act="ping">💓 保活</button>
+        <a class="btn btn-ghost btn-xs" href="${escapeHtml(p.dashboardUrl)}" target="_blank" rel="noreferrer">🌐 官网</a>
       </div>
     `;
 
